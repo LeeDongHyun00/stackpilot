@@ -1,0 +1,78 @@
+openapi: 3.1.0
+info:
+  title: stackpilot API
+  version: 0.1.0
+  description: >
+    Source of truth for the HTTP API. The web client and every backend implementation
+    (NestJS today; a Spring implementation must satisfy the same contract) are checked against it.
+  license:
+    name: UNLICENSED
+    identifier: UNLICENSED
+servers:
+  - url: http://localhost:8080
+    description: Local development
+security: []
+tags:
+  - name: ops
+    description: Operational endpoints used by load balancers and orchestrators.
+paths:
+  /healthz:
+    get:
+      tags: [ops]
+      operationId: getLiveness
+      summary: Liveness probe
+      description: Reports that the process is serving HTTP. Never checks dependencies.
+      responses:
+        '200':
+          description: The process is alive.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivenessResponse'
+  /readyz:
+    get:
+      tags: [ops]
+      operationId: getReadiness
+      summary: Readiness probe
+      description: >
+        Reports whether this instance can serve traffic. Only our own database is checked;
+        third-party providers are excluded so their outages do not drain our instances.
+      responses:
+        '200':
+          description: Ready to serve traffic.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+        '503':
+          description: A required dependency is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+components:
+  schemas:
+    LivenessResponse:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    ReadinessResponse:
+      type: object
+      additionalProperties: false
+      required: [status, checks]
+      properties:
+        status:
+          type: string
+          enum: [ok, unavailable]
+        checks:
+          type: object
+          additionalProperties: false
+          required: [database]
+          properties:
+            database:
+              type: string
+              enum: [up, down]

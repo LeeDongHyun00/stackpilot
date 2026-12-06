@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local environment files hold real secrets; only *.example files are committed.
+.env
+.env.*
+!.env.example
+
+.DS_Store
+*.log

@@ -1,0 +1,37 @@
+# Local infrastructure: `docker compose up -d` starts Postgres and applies Flyway migrations.
+name: stackpilot
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: stackpilot
+      POSTGRES_PASSWORD: stackpilot
+      POSTGRES_DB: stackpilot
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U stackpilot -d stackpilot']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # One-shot job: the schema is owned by Flyway, never by an application (docs/adr/0002).
+  migrate:
+    image: flyway/flyway:13.13.0-alpine
+    command:
+      - -url=jdbc:postgresql://postgres:5432/stackpilot
+      - -user=stackpilot
+      - -password=stackpilot
+      - -connectRetries=10
+      - migrate
+    volumes:
+      - ./db/migrations:/flyway/sql:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

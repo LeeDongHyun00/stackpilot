@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Native builds are opt-in under pnpm 10; these were skipped by the Next.js template as well.
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver
