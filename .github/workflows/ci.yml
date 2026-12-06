@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm turbo run lint typecheck test build
+      - run: pnpm turbo run test:e2e
+
+  database:
+    name: Migrations and schema constraints
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: stackpilot
+          POSTGRES_PASSWORD: stackpilot
+          POSTGRES_DB: stackpilot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U stackpilot -d stackpilot"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      FLYWAY_IMAGE: flyway/flyway:13.13.0-alpine
+      FLYWAY_ARGS: -url=jdbc:postgresql://localhost:5432/stackpilot -user=stackpilot -password=stackpilot
+    steps:
+      - uses: actions/checkout@v7
+      - name: Apply migrations
+        run: docker run --rm --network host -v "$PWD/db/migrations:/flyway/sql:ro" $FLYWAY_IMAGE $FLYWAY_ARGS migrate
+      - name: Validate applied migrations against files
+        run: docker run --rm --network host -v "$PWD/db/migrations:/flyway/sql:ro" $FLYWAY_IMAGE $FLYWAY_ARGS validate
+      - name: Schema constraint tests
+        run: psql "postgres://stackpilot:stackpilot@localhost:5432/stackpilot" -v ON_ERROR_STOP=1 -q -o /dev/null -f db/tests/schema_constraints.sql
