@@ -1,0 +1,21 @@
+{
+  "name": "@stackpilot/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "OpenAPI contract shared by the web app and every backend implementation",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./generated/openapi.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "openapi-typescript openapi.yaml --output generated/openapi.d.ts",
+    "lint": "redocly lint openapi.yaml"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.82.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}
