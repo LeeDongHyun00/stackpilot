@@ -11,9 +11,10 @@ function controllerWithDatabase(reachable: boolean): HealthController {
 
 describe('HealthController', () => {
   it('reports liveness without checking the database', () => {
-    const probe = { isReachable: vi.fn() } as unknown as DatabaseProbe;
+    const isReachable = vi.fn();
+    const probe = { isReachable } as unknown as DatabaseProbe;
     expect(new HealthController(probe).liveness()).toEqual({ status: 'ok' });
-    expect(probe.isReachable).not.toHaveBeenCalled();
+    expect(isReachable).not.toHaveBeenCalled();
   });
 
   it('is ready when the database is reachable', async () => {
